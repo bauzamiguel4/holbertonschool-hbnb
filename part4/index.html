@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HBnB - Places</title>
+    <link rel="icon" href="images/icon.png">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <a href="index.html">
+            <img src="images/logo.png" alt="HBnB logo" class="logo">
+        </a>
+        <nav>
+            <a href="index.html">Places</a>
+            <a href="login.html" id="login-link" class="login-button">Login</a>
+        </nav>
+    </header>
+    <main>
+        <h1>Available Places</h1>
+        <section id="filter" class="filter-bar" aria-label="Filter places">
+            <label for="country-filter">Filter by Country:</label>
+            <select id="country-filter">
+                <option value="all">All</option>
+            </select>
+        </section>
+        <section id="places-list" class="places-grid" aria-label="Places list"></section>
+    </main>
+    <footer>
+        <p>All rights reserved. HBnB Evolution.</p>
+    </footer>
+    <script src="scripts.js"></script>
+</body>
+</html>

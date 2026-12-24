@@ -1,7 +1,7 @@
 from importlib import import_module
 from flask import Flask
 from flask_restx import Api
-from app.extensions import bcrypt, db, jwt
+from app.extensions import bcrypt, cors, db, jwt
 from config import config as config_map
 
 
@@ -17,6 +17,7 @@ def create_app(config_class="config.DevelopmentConfig"):
     bcrypt.init_app(app)
     jwt.init_app(app)
     db.init_app(app)
+    cors.init_app(app, resources={r"/api/*": {"origins": "*"}})
 
     api = Api(
         app,

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HBnB - Add Review</title>
+    <link rel="icon" href="images/icon.png">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <a href="index.html">
+            <img src="images/logo.png" alt="HBnB logo" class="logo">
+        </a>
+        <nav>
+            <a href="index.html">Places</a>
+            <a href="login.html" id="login-link" class="login-button">Login</a>
+        </nav>
+    </header>
+    <main>
+        <h1>Add Review</h1>
+        <section class="add-review">
+            <form id="review-form" class="form">
+                <label for="rating">Rating (1 to 5)</label>
+                <select id="rating" name="rating" required>
+                    <option value="5">5</option>
+                    <option value="4">4</option>
+                    <option value="3">3</option>
+                    <option value="2">2</option>
+                    <option value="1">1</option>
+                </select>
+
+                <label for="review-text">Comment</label>
+                <textarea id="review-text" name="review-text" rows="5" required></textarea>
+
+                <button type="submit">Submit Review</button>
+                <p id="review-status" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+    </main>
+    <footer>
+        <p>All rights reserved. HBnB Evolution.</p>
+    </footer>
+    <script src="scripts.js"></script>
+</body>
+</html>
