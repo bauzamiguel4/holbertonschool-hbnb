@@ -28,7 +28,23 @@
         </section>
         <section id="add-review" class="add-review" aria-label="Add a review">
             <h2>Add a Review</h2>
-            <a id="add-review-link" href="add_review.html">Write a Review</a>
+            <form id="review-form" class="form">
+                <label for="rating">Rating (1 to 5)</label>
+                <select id="rating" name="rating" required>
+                    <option value="5">5</option>
+                    <option value="4">4</option>
+                    <option value="3">3</option>
+                    <option value="2">2</option>
+                    <option value="1">1</option>
+                </select>
+
+                <label for="review-text">Comment</label>
+                <textarea id="review-text" name="review-text" rows="4" required></textarea>
+
+                <button type="submit">Submit Review</button>
+                <p id="review-status" role="status" aria-live="polite"></p>
+            </form>
+            <a id="add-review-link" href="add_review.html">Open Full Review Page</a>
         </section>
     </main>
     <footer>
