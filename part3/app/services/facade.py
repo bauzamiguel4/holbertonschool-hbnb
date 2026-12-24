@@ -2,16 +2,18 @@ from app.models.amenity import Amenity
 from app.models.place import Place
 from app.models.review import Review
 from app.models.user import User
-from app.persistence.repository import InMemoryRepository
+from app.persistence.amenities import AmenityRepository
+from app.persistence.places import PlaceRepository
+from app.persistence.reviews import ReviewRepository
 from app.persistence.users import UserRepository
 
 
 class HBnBFacade:
-    def __init__(self, user_repo=None):
+    def __init__(self, user_repo=None, place_repo=None, review_repo=None, amenity_repo=None):
         self.user_repo = user_repo if user_repo is not None else UserRepository()
-        self.place_repo = InMemoryRepository()
-        self.review_repo = InMemoryRepository()
-        self.amenity_repo = InMemoryRepository()
+        self.place_repo = place_repo if place_repo is not None else PlaceRepository()
+        self.review_repo = review_repo if review_repo is not None else ReviewRepository()
+        self.amenity_repo = amenity_repo if amenity_repo is not None else AmenityRepository()
 
     def create_user(self, user_data):
         user = User(
@@ -149,7 +151,7 @@ class HBnBFacade:
         if place is None:
             return False
         review_ids = [
-            r.id for r in self.review_repo.get_all() if r.place_id == place_id
+            r.id for r in self.review_repo.get_reviews_by_place(place_id)
         ]
         for rid in review_ids:
             self.review_repo.delete(rid)
@@ -165,8 +167,8 @@ class HBnBFacade:
             raise LookupError("Place not found")
         if place.owner_id == user.id:
             raise PermissionError("You cannot review your own place")
-        for existing in self.review_repo.get_all():
-            if existing.user_id == user.id and existing.place_id == place.id:
+        for existing in self.review_repo.get_reviews_by_place(place.id):
+            if existing.user_id == user.id:
                 raise ValueError("You have already reviewed this place")
 
         review = Review(
@@ -189,11 +191,7 @@ class HBnBFacade:
         place = self.place_repo.get(place_id)
         if place is None:
             return None
-        return [
-            review
-            for review in self.review_repo.get_all()
-            if review.place_id == place_id
-        ]
+        return self.review_repo.get_reviews_by_place(place_id)
 
     def update_review(self, review_id, review_data):
         review = self.review_repo.get(review_id)

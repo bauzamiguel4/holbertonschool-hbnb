@@ -1,14 +1,20 @@
+from app.extensions import db
 from app.models.base import BaseEntity
 
 
 class Review(BaseEntity):
-    def __init__(self, text, rating, place, user):
-        super().__init__()
+    __tablename__ = "reviews"
+
+    text = db.Column(db.String(1024), nullable=False)
+    rating = db.Column(db.Integer, nullable=False)
+    place_id = db.Column(db.String(36), nullable=False, index=True)
+    user_id = db.Column(db.String(36), nullable=False, index=True)
+
+    def __init__(self, text, rating, place, user, **kwargs):
+        super().__init__(**kwargs)
         self.text = self._validate_text(text)
         self.rating = self._validate_rating(rating)
-        self.place = place
         self.place_id = getattr(place, "id", place)
-        self.user = user
         self.user_id = getattr(user, "id", user)
 
     @staticmethod
