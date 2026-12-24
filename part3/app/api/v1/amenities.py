@@ -1,3 +1,5 @@
+from sqlalchemy.exc import IntegrityError
+from app.extensions import db
 from flask_jwt_extended import get_jwt, jwt_required
 from flask_restx import Namespace, Resource, fields
 from app.services.facade import shared_facade as facade
@@ -50,8 +52,10 @@ class AmenityList(Resource):
             return {"error": "Admin privileges required"}, 403
         try:
             amenity = facade.create_amenity(api.payload)
-        except ValueError as exc:
-            return {"error": str(exc)}, 400
+        except (ValueError, IntegrityError) as exc:
+            db.session.rollback()
+            msg = "Amenity already exists" if isinstance(exc, IntegrityError) else str(exc)
+            return {"error": msg}, 400
         return serialize_amenity(amenity), 201
 
     @api.response(200, "List of amenities", [amenity_response_model])
