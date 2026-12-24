@@ -1,0 +1,23 @@
+from flask import Flask
+from flask_restx import Api
+from config import config as config_map
+
+
+def create_app(config_class="config.DevelopmentConfig"):
+    app = Flask(__name__)
+
+    if isinstance(config_class, str):
+        resolved = config_map.get(config_class, config_class)
+        app.config.from_object(resolved)
+    else:
+        app.config.from_object(config_class)
+
+    api = Api(
+        app,
+        version="1.0",
+        title="HBnB API",
+        description="HBnB Evolution REST API",
+        doc="/api/v1/docs",
+    )
+
+    return app
