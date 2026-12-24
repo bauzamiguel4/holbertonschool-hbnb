@@ -1,11 +1,19 @@
 import re
-from app.extensions import bcrypt
+from app.extensions import bcrypt, db
 from app.models.base import BaseEntity
 
 
 class User(BaseEntity):
-    def __init__(self, first_name, last_name, email, password=None, is_admin=False):
-        super().__init__()
+    __tablename__ = "users"
+
+    first_name = db.Column(db.String(50), nullable=False)
+    last_name = db.Column(db.String(50), nullable=False)
+    email = db.Column(db.String(120), nullable=False, unique=True, index=True)
+    password = db.Column(db.String(128), nullable=False)
+    is_admin = db.Column(db.Boolean, default=False, nullable=False)
+
+    def __init__(self, first_name, last_name, email, password=None, is_admin=False, **kwargs):
+        super().__init__(**kwargs)
         self.first_name = self._validate_name(first_name, "first_name")
         self.last_name = self._validate_name(last_name, "last_name")
         self.email = self._validate_email(email)

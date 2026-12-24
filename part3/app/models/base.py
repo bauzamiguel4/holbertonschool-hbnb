@@ -1,16 +1,18 @@
 from datetime import datetime
 import uuid
+from app.extensions import db
 
 
-class BaseEntity:
-    def __init__(self):
-        self.id = str(uuid.uuid4())
-        now = datetime.utcnow()
-        self.created_at = now
-        self.updated_at = now
+class BaseEntity(db.Model):
+    __abstract__ = True
+
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     def save(self):
         self.updated_at = datetime.utcnow()
+        db.session.commit()
 
     def update(self, data):
         for key, value in data.items():
