@@ -40,6 +40,20 @@ class HBnBFacade:
         user.update_profile(safe_data)
         return user
 
+    def admin_update_user(self, user_id, user_data):
+        user = self.user_repo.get(user_id)
+        if user is None:
+            return None
+        payload = dict(user_data)
+        if "email" in payload:
+            normalized = payload["email"].strip().lower()
+            existing = self.get_user_by_email(normalized)
+            if existing and existing.id != user_id:
+                raise ValueError("Email already registered")
+            payload["email"] = normalized
+        user.update_profile(payload)
+        return user
+
     def create_amenity(self, amenity_data):
         amenity = Amenity(
             name=amenity_data["name"],

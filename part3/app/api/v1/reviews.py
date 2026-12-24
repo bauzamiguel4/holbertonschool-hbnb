@@ -1,4 +1,4 @@
-from flask_jwt_extended import get_jwt_identity, jwt_required
+from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 from flask_restx import Namespace, Resource, fields
 from app.services.facade import shared_facade as facade
 
@@ -90,7 +90,8 @@ class ReviewResource(Resource):
         review = facade.get_review(review_id)
         if not review:
             return {"error": "Review not found"}, 404
-        if review.user_id != get_jwt_identity():
+        is_admin = get_jwt().get("is_admin", False)
+        if not is_admin and review.user_id != get_jwt_identity():
             return {"error": "Unauthorized action"}, 403
         try:
             updated = facade.update_review(review_id, api.payload)
@@ -106,7 +107,8 @@ class ReviewResource(Resource):
         review = facade.get_review(review_id)
         if not review:
             return {"error": "Review not found"}, 404
-        if review.user_id != get_jwt_identity():
+        is_admin = get_jwt().get("is_admin", False)
+        if not is_admin and review.user_id != get_jwt_identity():
             return {"error": "Unauthorized action"}, 403
         facade.delete_review(review_id)
         return {"message": "Review deleted successfully"}, 200

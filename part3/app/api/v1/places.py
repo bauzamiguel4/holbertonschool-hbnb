@@ -1,4 +1,4 @@
-from flask_jwt_extended import get_jwt_identity, jwt_required
+from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 from flask_restx import Namespace, Resource, fields
 from app.services.facade import shared_facade as facade
 
@@ -154,7 +154,8 @@ class PlaceResource(Resource):
         place = facade.get_place(place_id)
         if not place:
             return {"error": "Place not found"}, 404
-        if place.owner_id != get_jwt_identity():
+        is_admin = get_jwt().get("is_admin", False)
+        if not is_admin and place.owner_id != get_jwt_identity():
             return {"error": "Unauthorized action"}, 403
         try:
             updated = facade.update_place(place_id, api.payload)
@@ -172,7 +173,8 @@ class PlaceResource(Resource):
         place = facade.get_place(place_id)
         if not place:
             return {"error": "Place not found"}, 404
-        if place.owner_id != get_jwt_identity():
+        is_admin = get_jwt().get("is_admin", False)
+        if not is_admin and place.owner_id != get_jwt_identity():
             return {"error": "Unauthorized action"}, 403
         facade.delete_place(place_id)
         return {"message": "Place deleted successfully"}, 200
