@@ -12,6 +12,9 @@ class User(BaseEntity):
     password = db.Column(db.String(128), nullable=False)
     is_admin = db.Column(db.Boolean, default=False, nullable=False)
 
+    places = db.relationship("Place", backref="owner", lazy=True, cascade="all, delete-orphan")
+    reviews = db.relationship("Review", backref="author", lazy=True, cascade="all, delete-orphan")
+
     def __init__(self, first_name, last_name, email, password=None, is_admin=False, **kwargs):
         super().__init__(**kwargs)
         self.first_name = self._validate_name(first_name, "first_name")

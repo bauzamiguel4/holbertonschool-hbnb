@@ -150,11 +150,6 @@ class HBnBFacade:
         place = self.place_repo.get(place_id)
         if place is None:
             return False
-        review_ids = [
-            r.id for r in self.review_repo.get_reviews_by_place(place_id)
-        ]
-        for rid in review_ids:
-            self.review_repo.delete(rid)
         self.place_repo.delete(place_id)
         return True
 
