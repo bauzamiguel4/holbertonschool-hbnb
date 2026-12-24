@@ -25,6 +25,63 @@ function updateAuthUI() {
     return token;
 }
 
+async function loginUser(email, password) {
+    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+    });
+
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        const message = payload.message || payload.error || response.statusText || "Login failed";
+        throw new Error(message);
+    }
+
+    const token = payload.access_token || payload.token;
+    if (!token) {
+        throw new Error("Authentication token missing from response");
+    }
+
+    setCookie("access_token", token, 1);
+    return token;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     updateAuthUI();
+
+    const loginForm = document.getElementById("login-form");
+    if (loginForm) {
+        const errorEl = document.getElementById("login-error");
+        const submitBtn = loginForm.querySelector('button[type="submit"]');
+
+        loginForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (errorEl) {
+                errorEl.textContent = "";
+            }
+
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+            }
+
+            try {
+                await loginUser(email, password);
+                window.location.href = "index.html";
+            } catch (err) {
+                if (errorEl) {
+                    errorEl.textContent = `Login failed: ${err.message}`;
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                }
+            }
+        });
+    }
 });
