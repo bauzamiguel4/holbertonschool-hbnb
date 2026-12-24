@@ -1,6 +1,6 @@
 from flask import Flask
 from flask_restx import Api
-from app.extensions import bcrypt
+from app.extensions import bcrypt, jwt
 from config import config as config_map
 
 
@@ -14,6 +14,7 @@ def create_app(config_class="config.DevelopmentConfig"):
         app.config.from_object(config_class)
 
     bcrypt.init_app(app)
+    jwt.init_app(app)
 
     api = Api(
         app,
@@ -23,7 +24,9 @@ def create_app(config_class="config.DevelopmentConfig"):
         doc="/api/v1/docs",
     )
 
+    from app.api.v1.auth import api as auth_ns
     from app.api.v1.users import api as users_ns
+    api.add_namespace(auth_ns, path="/api/v1/auth")
     api.add_namespace(users_ns, path="/api/v1/users")
 
     return app

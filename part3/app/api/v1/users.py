@@ -1,3 +1,4 @@
+from flask_jwt_extended import get_jwt_identity, jwt_required
 from flask_restx import Namespace, Resource, fields
 from app.services.facade import shared_facade as facade
 
@@ -76,11 +77,16 @@ class UserResource(Resource):
             return {"error": "User not found"}, 404
         return serialize_user(user), 200
 
+    @jwt_required()
     @api.expect(user_update_model, validate=True)
     @api.response(200, "User successfully updated", user_response_model)
     @api.response(400, "Invalid input data or email already registered")
+    @api.response(403, "Unauthorized action")
     @api.response(404, "User not found")
     def put(self, user_id):
+        current_user_id = get_jwt_identity()
+        if current_user_id != user_id:
+            return {"error": "Unauthorized action"}, 403
         user = facade.get_user(user_id)
         if not user:
             return {"error": "User not found"}, 404
