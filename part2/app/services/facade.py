@@ -1,3 +1,4 @@
+from app.models.amenity import Amenity
 from app.models.user import User
 from app.persistence.repository import InMemoryRepository
 
@@ -37,3 +38,29 @@ class HBnBFacade:
         payload = {k: v for k, v in user_data.items() if k != "password"}
         user.update_profile(payload)
         return user
+
+    def create_amenity(self, amenity_data):
+        amenity = Amenity(
+            name=amenity_data["name"],
+            description=amenity_data.get("description", ""),
+        )
+        self.amenity_repo.add(amenity)
+        return amenity
+
+    def get_amenity(self, amenity_id):
+        return self.amenity_repo.get(amenity_id)
+
+    def get_all_amenities(self):
+        return self.amenity_repo.get_all()
+
+    def update_amenity(self, amenity_id, amenity_data):
+        amenity = self.amenity_repo.get(amenity_id)
+        if amenity is None:
+            return None
+        payload = dict(amenity_data)
+        if "name" in payload:
+            payload["name"] = Amenity._validate_name(payload["name"])
+        if "description" in payload and payload["description"] is None:
+            payload["description"] = ""
+        amenity.update(payload)
+        return amenity
