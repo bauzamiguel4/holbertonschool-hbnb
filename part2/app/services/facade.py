@@ -1,5 +1,6 @@
 from app.models.amenity import Amenity
 from app.models.place import Place
+from app.models.review import Review
 from app.models.user import User
 from app.persistence.repository import InMemoryRepository
 
@@ -136,3 +137,63 @@ class HBnBFacade:
 
         place.update(payload)
         return place
+
+    def create_review(self, review_data):
+        user_id = review_data.get("user_id")
+        place_id = review_data.get("place_id")
+        user = self.user_repo.get(user_id)
+        if user is None:
+            raise LookupError("User not found")
+        place = self.place_repo.get(place_id)
+        if place is None:
+            raise LookupError("Place not found")
+
+        review = Review(
+            text=review_data["text"],
+            rating=review_data["rating"],
+            place=place,
+            user=user,
+        )
+        self.review_repo.add(review)
+        place.add_review(review)
+        return review
+
+    def get_review(self, review_id):
+        return self.review_repo.get(review_id)
+
+    def get_all_reviews(self):
+        return self.review_repo.get_all()
+
+    def get_reviews_by_place(self, place_id):
+        place = self.place_repo.get(place_id)
+        if place is None:
+            return None
+        return [
+            review
+            for review in self.review_repo.get_all()
+            if review.place_id == place_id
+        ]
+
+    def update_review(self, review_id, review_data):
+        review = self.review_repo.get(review_id)
+        if review is None:
+            return None
+
+        payload = {}
+        if "text" in review_data:
+            payload["text"] = Review._validate_text(review_data["text"])
+        if "rating" in review_data:
+            payload["rating"] = Review._validate_rating(review_data["rating"])
+
+        review.update(payload)
+        return review
+
+    def delete_review(self, review_id):
+        review = self.review_repo.get(review_id)
+        if review is None:
+            return False
+        place = self.place_repo.get(review.place_id)
+        if place is not None:
+            place.remove_review(review)
+        self.review_repo.delete(review_id)
+        return True

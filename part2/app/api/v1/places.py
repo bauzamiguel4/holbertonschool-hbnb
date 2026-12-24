@@ -26,6 +26,16 @@ owner_summary_model = api.model(
     },
 )
 
+review_summary_model = api.model(
+    "PlaceReview",
+    {
+        "id": fields.String(readonly=True),
+        "text": fields.String(required=True),
+        "rating": fields.Integer(required=True),
+        "user_id": fields.String(required=True),
+    },
+)
+
 place_create_model = api.model(
     "PlaceCreate",
     {
@@ -64,6 +74,7 @@ place_response_model = api.model(
         "owner_id": fields.String(required=True),
         "owner": fields.Nested(owner_summary_model),
         "amenities": fields.List(fields.Nested(amenity_summary_model)),
+        "reviews": fields.List(fields.Nested(review_summary_model)),
     },
 )
 
@@ -91,6 +102,16 @@ def serialize_place(place):
             {"id": amenity.id, "name": amenity.name}
             for amenity in place.amenities
             if hasattr(amenity, "id")
+        ],
+        "reviews": [
+            {
+                "id": review.id,
+                "text": review.text,
+                "rating": review.rating,
+                "user_id": review.user_id,
+            }
+            for review in place.reviews
+            if hasattr(review, "id")
         ],
     }
 
@@ -141,3 +162,23 @@ class PlaceResource(Resource):
         except ValueError as exc:
             return {"error": str(exc)}, 400
         return serialize_place(updated), 200
+
+
+@api.route("/<string:place_id>/reviews")
+class PlaceReviewList(Resource):
+    @api.response(200, "List of reviews for place", [review_summary_model])
+    @api.response(404, "Place not found")
+    def get(self, place_id):
+        place = facade.get_place(place_id)
+        if not place:
+            return {"error": "Place not found"}, 404
+        reviews = facade.get_reviews_by_place(place_id)
+        return [
+            {
+                "id": review.id,
+                "text": review.text,
+                "rating": review.rating,
+                "user_id": review.user_id,
+            }
+            for review in reviews
+        ], 200
