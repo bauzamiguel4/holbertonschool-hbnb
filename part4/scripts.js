@@ -29,7 +29,11 @@ function escapeHTML(value) {
         .replace(/'/g, "&#39;");
 }
 
-function updateAuthUI() {
+function isAddReviewPage() {
+    return window.location.pathname.endsWith("/add_review.html") || window.location.pathname.endsWith("add_review.html");
+}
+
+function checkAuthentication(required = false) {
     const token = getCookie("access_token");
     const loginLink = document.getElementById("login-link");
     if (loginLink) {
@@ -44,11 +48,11 @@ function updateAuthUI() {
     if (addReviewLink && placeId) {
         addReviewLink.href = `add_review.html?id=${encodeURIComponent(placeId)}`;
     }
+    if (required && !token) {
+        window.location.href = "index.html";
+        return null;
+    }
     return token;
-}
-
-function checkAuthentication() {
-    return updateAuthUI();
 }
 
 async function loginUser(email, password) {
@@ -273,7 +277,11 @@ async function submitReview(token, placeId, text, rating) {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-    const token = checkAuthentication();
+    const requiredAuth = isAddReviewPage();
+    const token = checkAuthentication(requiredAuth);
+    if (requiredAuth && !token) {
+        return;
+    }
 
     const loginForm = document.getElementById("login-form");
     if (loginForm) {
@@ -347,10 +355,10 @@ document.addEventListener("DOMContentLoaded", async () => {
             placeDetails.innerHTML = `<p role="alert">${escapeHTML(err.message)}</p>`;
         }
 
-        const reviewForm = document.getElementById("review-form");
-        if (reviewForm) {
+        const inlineReviewForm = document.getElementById("review-form");
+        if (inlineReviewForm) {
             const statusEl = document.getElementById("review-status");
-            reviewForm.addEventListener("submit", async (event) => {
+            inlineReviewForm.addEventListener("submit", async (event) => {
                 event.preventDefault();
                 const currentToken = getCookie("access_token");
                 if (!currentToken) {
@@ -364,9 +372,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                 try {
                     await submitReview(currentToken, placeId, text, rating);
                     if (statusEl) {
-                        statusEl.textContent = "Review submitted.";
+                        statusEl.textContent = "Review submitted successfully.";
                     }
-                    reviewForm.reset();
+                    inlineReviewForm.reset();
                     const updatedPlace = await fetchPlaceDetails(currentToken, placeId);
                     displayPlaceDetails(updatedPlace);
                     if (!Array.isArray(updatedPlace.reviews)) {
@@ -375,10 +383,59 @@ document.addEventListener("DOMContentLoaded", async () => {
                     }
                 } catch (err) {
                     if (statusEl) {
-                        statusEl.textContent = `Error: ${err.message}`;
+                        statusEl.textContent = `Failed to submit review: ${err.message}`;
                     }
                 }
             });
         }
+        return;
+    }
+
+    const standaloneReviewForm = document.getElementById("review-form");
+    if (standaloneReviewForm) {
+        const placeId = getPlaceIdFromURL();
+        const statusEl = document.getElementById("review-status");
+        const submitBtn = standaloneReviewForm.querySelector('button[type="submit"]');
+
+        if (!placeId) {
+            if (statusEl) {
+                statusEl.textContent = "Missing place ID in URL.";
+            }
+            if (submitBtn) {
+                submitBtn.disabled = true;
+            }
+            return;
+        }
+
+        standaloneReviewForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const currentToken = checkAuthentication(true);
+            if (!currentToken) {
+                return;
+            }
+
+            const rating = document.getElementById("rating").value;
+            const text = document.getElementById("review-text").value.trim();
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+            }
+
+            try {
+                await submitReview(currentToken, placeId, text, rating);
+                standaloneReviewForm.reset();
+                if (statusEl) {
+                    statusEl.textContent = "Review submitted successfully.";
+                }
+            } catch (err) {
+                if (statusEl) {
+                    statusEl.textContent = `Failed to submit review: ${err.message}`;
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                }
+            }
+        });
     }
 });
