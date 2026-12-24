@@ -20,8 +20,6 @@ user_update_model = api.model(
     {
         "first_name": fields.String(required=False),
         "last_name": fields.String(required=False),
-        "email": fields.String(required=False),
-        "password": fields.String(required=False),
     },
 )
 
@@ -80,7 +78,7 @@ class UserResource(Resource):
     @jwt_required()
     @api.expect(user_update_model, validate=True)
     @api.response(200, "User successfully updated", user_response_model)
-    @api.response(400, "Invalid input data or email already registered")
+    @api.response(400, "Invalid input data")
     @api.response(403, "Unauthorized action")
     @api.response(404, "User not found")
     def put(self, user_id):
@@ -90,12 +88,9 @@ class UserResource(Resource):
         user = facade.get_user(user_id)
         if not user:
             return {"error": "User not found"}, 404
-        data = api.payload
-        if "email" in data:
-            normalized_email = data["email"].strip().lower()
-            existing = facade.get_user_by_email(normalized_email)
-            if existing and existing.id != user_id:
-                return {"error": "Email already registered"}, 400
+        data = dict(api.payload)
+        data.pop("email", None)
+        data.pop("password", None)
         try:
             updated = facade.update_user(user_id, data)
         except ValueError as exc:

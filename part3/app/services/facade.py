@@ -1,3 +1,6 @@
+from app.models.amenity import Amenity
+from app.models.place import Place
+from app.models.review import Review
 from app.models.user import User
 from app.persistence.repository import InMemoryRepository
 
@@ -33,8 +36,173 @@ class HBnBFacade:
         user = self.user_repo.get(user_id)
         if user is None:
             return None
-        user.update_profile(user_data)
+        safe_data = {k: v for k, v in user_data.items() if k not in ("email", "password")}
+        user.update_profile(safe_data)
         return user
+
+    def create_amenity(self, amenity_data):
+        amenity = Amenity(
+            name=amenity_data["name"],
+            description=amenity_data.get("description", ""),
+        )
+        self.amenity_repo.add(amenity)
+        return amenity
+
+    def get_amenity(self, amenity_id):
+        return self.amenity_repo.get(amenity_id)
+
+    def get_all_amenities(self):
+        return self.amenity_repo.get_all()
+
+    def update_amenity(self, amenity_id, amenity_data):
+        amenity = self.amenity_repo.get(amenity_id)
+        if amenity is None:
+            return None
+        payload = dict(amenity_data)
+        if "name" in payload:
+            payload["name"] = Amenity._validate_name(payload["name"])
+        if "description" in payload and payload["description"] is None:
+            payload["description"] = ""
+        amenity.update(payload)
+        return amenity
+
+    def create_place(self, place_data):
+        owner = self.user_repo.get(place_data.get("owner_id"))
+        if owner is None:
+            raise LookupError("Owner not found")
+
+        amenity_ids = place_data.get("amenities") or []
+        resolved_amenities = []
+        for amenity_id in amenity_ids:
+            amenity = self.amenity_repo.get(amenity_id)
+            if amenity is None:
+                raise LookupError(f"Amenity not found: {amenity_id}")
+            resolved_amenities.append(amenity)
+
+        place = Place(
+            title=place_data["title"],
+            description=place_data.get("description", ""),
+            price=place_data["price"],
+            latitude=place_data["latitude"],
+            longitude=place_data["longitude"],
+            owner=owner,
+        )
+        for amenity in resolved_amenities:
+            place.add_amenity(amenity)
+
+        self.place_repo.add(place)
+        return place
+
+    def get_place(self, place_id):
+        return self.place_repo.get(place_id)
+
+    def get_all_places(self):
+        return self.place_repo.get_all()
+
+    def update_place(self, place_id, place_data):
+        place = self.place_repo.get(place_id)
+        if place is None:
+            return None
+
+        payload = {}
+        if "title" in place_data:
+            payload["title"] = Place._validate_title(place_data["title"])
+        if "description" in place_data:
+            payload["description"] = place_data["description"] or ""
+        if "price" in place_data:
+            payload["price"] = Place._validate_price(place_data["price"])
+        if "latitude" in place_data:
+            payload["latitude"] = Place._validate_latitude(place_data["latitude"])
+        if "longitude" in place_data:
+            payload["longitude"] = Place._validate_longitude(place_data["longitude"])
+
+        if "amenities" in place_data:
+            amenity_ids = place_data["amenities"] or []
+            resolved_amenities = []
+            for amenity_id in amenity_ids:
+                amenity = self.amenity_repo.get(amenity_id)
+                if amenity is None:
+                    raise LookupError(f"Amenity not found: {amenity_id}")
+                resolved_amenities.append(amenity)
+            payload["amenities"] = resolved_amenities
+
+        place.update(payload)
+        return place
+
+    def delete_place(self, place_id):
+        place = self.place_repo.get(place_id)
+        if place is None:
+            return False
+        review_ids = [
+            r.id for r in self.review_repo.get_all() if r.place_id == place_id
+        ]
+        for rid in review_ids:
+            self.review_repo.delete(rid)
+        self.place_repo.delete(place_id)
+        return True
+
+    def create_review(self, review_data):
+        user = self.user_repo.get(review_data.get("user_id"))
+        if user is None:
+            raise LookupError("User not found")
+        place = self.place_repo.get(review_data.get("place_id"))
+        if place is None:
+            raise LookupError("Place not found")
+        if place.owner_id == user.id:
+            raise PermissionError("You cannot review your own place")
+        for existing in self.review_repo.get_all():
+            if existing.user_id == user.id and existing.place_id == place.id:
+                raise ValueError("You have already reviewed this place")
+
+        review = Review(
+            text=review_data["text"],
+            rating=review_data["rating"],
+            place=place,
+            user=user,
+        )
+        self.review_repo.add(review)
+        place.add_review(review)
+        return review
+
+    def get_review(self, review_id):
+        return self.review_repo.get(review_id)
+
+    def get_all_reviews(self):
+        return self.review_repo.get_all()
+
+    def get_reviews_by_place(self, place_id):
+        place = self.place_repo.get(place_id)
+        if place is None:
+            return None
+        return [
+            review
+            for review in self.review_repo.get_all()
+            if review.place_id == place_id
+        ]
+
+    def update_review(self, review_id, review_data):
+        review = self.review_repo.get(review_id)
+        if review is None:
+            return None
+
+        payload = {}
+        if "text" in review_data:
+            payload["text"] = Review._validate_text(review_data["text"])
+        if "rating" in review_data:
+            payload["rating"] = Review._validate_rating(review_data["rating"])
+
+        review.update(payload)
+        return review
+
+    def delete_review(self, review_id):
+        review = self.review_repo.get(review_id)
+        if review is None:
+            return False
+        place = self.place_repo.get(review.place_id)
+        if place is not None:
+            place.remove_review(review)
+        self.review_repo.delete(review_id)
+        return True
 
 
 shared_facade = HBnBFacade()
