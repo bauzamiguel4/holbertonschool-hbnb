@@ -1,5 +1,6 @@
 from flask import Flask
 from flask_restx import Api
+from app.extensions import bcrypt
 from config import config as config_map
 
 
@@ -12,6 +13,8 @@ def create_app(config_class="config.DevelopmentConfig"):
     else:
         app.config.from_object(config_class)
 
+    bcrypt.init_app(app)
+
     api = Api(
         app,
         version="1.0",
@@ -19,5 +22,8 @@ def create_app(config_class="config.DevelopmentConfig"):
         description="HBnB Evolution REST API",
         doc="/api/v1/docs",
     )
+
+    from app.api.v1.users import api as users_ns
+    api.add_namespace(users_ns, path="/api/v1/users")
 
     return app
