@@ -17,7 +17,7 @@ classDiagram
         +update_profile() void
     }
     class Place {
-        +class_Reviews
+        +UUID owner_id
         +str title
         +str description
         +float price
@@ -27,10 +27,10 @@ classDiagram
     class Review {
         +UUID place_id
         +UUID user_id
-        +extra rating
-        +str comment
+        +int rating
+        +str text
     }
-     class Amenity {
+    class Amenity {
         +str name
         +str description
     }
@@ -41,5 +41,5 @@ classDiagram
     User "1" --> "0..*" Place : owns
     User "1" --> "0..*" Review : authors
     Place "1" *-- "0..*" Review : contains
-    Place "0..*" o-- "0..*" Amenities : includes 
-``
+    Place "0..*" o-- "0..*" Amenity : includes
+```

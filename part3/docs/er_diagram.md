@@ -53,3 +53,4 @@ erDiagram
     PLACES ||--o{ REVIEWS : receives
     PLACES ||--o{ PLACE_AMENITY : has
     AMENITIES ||--o{ PLACE_AMENITY : included_in
+```

@@ -1,27 +1,24 @@
-const API_BASE_URL = "http://127.0.0.1:5000/api/v1";
+const API_BASE_URL = window.location.hostname.endsWith(".app.github.dev")
+    ? `https://${window.location.hostname.replace("-5500.", "-5000.")}/api/v1`
+    : "http://127.0.0.1:5000/api/v1";
 
 function getCookie(name) {
-    const match = document.cookie
+    const row = document.cookie
         .split("; ")
-        .find((row) => row.startsWith(`${encodeURIComponent(name)}=`));
-    return match ? decodeURIComponent(match.split("=").slice(1).join("=")) : null;
+        .find((item) => item.startsWith(`${name}=`));
+    return row ? decodeURIComponent(row.split("=").slice(1).join("=")) : null;
 }
 
 function setCookie(name, value, days = 1) {
-    const maxAge = days * 86400;
-    document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; path=/; max-age=${maxAge}; SameSite=Lax`;
+    document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${days * 86400}; SameSite=Lax`;
 }
 
-function getQueryParam(key) {
-    return new URLSearchParams(window.location.search).get(key);
+function getPlaceId() {
+    return new URLSearchParams(window.location.search).get("id");
 }
 
-function getPlaceIdFromURL() {
-    return getQueryParam("id");
-}
-
-function escapeHTML(value) {
-    return String(value ?? "")
+function escapeHTML(str) {
+    return String(str ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -29,11 +26,7 @@ function escapeHTML(value) {
         .replace(/'/g, "&#39;");
 }
 
-function isAddReviewPage() {
-    return window.location.pathname.endsWith("/add_review.html") || window.location.pathname.endsWith("add_review.html");
-}
-
-function checkAuthentication(required = false) {
+function syncNavAndAuth() {
     const token = getCookie("access_token");
     const loginLink = document.getElementById("login-link");
     if (loginLink) {
@@ -43,218 +36,124 @@ function checkAuthentication(required = false) {
     if (addReviewSection) {
         addReviewSection.style.display = token ? "block" : "none";
     }
-    const addReviewLink = document.getElementById("add-review-link");
-    const placeId = getPlaceIdFromURL();
-    if (addReviewLink && placeId) {
-        addReviewLink.href = `add_review.html?id=${encodeURIComponent(placeId)}`;
-    }
-    if (required && !token) {
-        window.location.href = "index.html";
-        return null;
+    const reviewLink = document.getElementById("add-review-link");
+    const placeId = getPlaceId();
+    if (reviewLink && placeId) {
+        reviewLink.href = `add_review.html?id=${encodeURIComponent(placeId)}`;
     }
     return token;
 }
 
-async function loginUser(email, password) {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+async function login(email, password) {
+    const res = await fetch(`${API_BASE_URL}/auth/login`, {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
     });
-
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-        const message = payload.message || payload.error || response.statusText || "Login failed";
-        throw new Error(message);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data.error || data.message || res.statusText);
     }
-
-    const token = payload.access_token || payload.token;
-    if (!token) {
-        throw new Error("Authentication token missing from response");
-    }
-
-    setCookie("access_token", token, 1);
-    return token;
+    setCookie("access_token", data.access_token, 1);
 }
 
 async function fetchPlaces(token) {
-    const headers = {};
-    if (token) {
-        headers.Authorization = `Bearer ${token}`;
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const res = await fetch(`${API_BASE_URL}/places/`, { headers });
+    if (!res.ok) {
+        throw new Error(`Could not load places (${res.status})`);
     }
-
-    const response = await fetch(`${API_BASE_URL}/places/`, {
-        method: "GET",
-        headers,
-    });
-
-    if (!response.ok) {
-        throw new Error(`Failed to fetch places (${response.status})`);
-    }
-
-    const data = await response.json();
-    return Array.isArray(data) ? data : (data.places || []);
+    return res.json();
 }
 
-function displayPlaces(places) {
-    const placesList = document.getElementById("places-list");
-    if (!placesList) {
-        return;
-    }
-
-    placesList.innerHTML = "";
+function renderPlaces(places) {
+    const container = document.getElementById("places-list");
+    if (!container) return;
+    container.innerHTML = "";
     if (!places.length) {
-        placesList.innerHTML = "<p>No places available.</p>";
+        container.innerHTML = "<p>No places available.</p>";
         return;
     }
-
     for (const place of places) {
+        const price = Number(place.price ?? 0);
         const card = document.createElement("article");
         card.className = "place-card";
-        const price = Number(place.price ?? place.price_by_night ?? 0);
         card.dataset.price = String(price);
-
-        const title = escapeHTML(place.title || place.name || "Untitled Place");
-        const description = escapeHTML(place.description || "");
-        const locationText = place.latitude !== undefined && place.longitude !== undefined
-            ? `${escapeHTML(place.latitude)}, ${escapeHTML(place.longitude)}`
-            : "";
-
         card.innerHTML = `
-            <h2>${title}</h2>
-            <p><strong>Price per night:</strong> $${escapeHTML(price.toFixed(2))}</p>
-            ${description ? `<p>${description}</p>` : ""}
-            ${locationText ? `<p><strong>Location:</strong> ${locationText}</p>` : ""}
+            <h2>${escapeHTML(place.title)}</h2>
+            <p class="price"><strong>$${price.toFixed(2)}</strong> / night</p>
+            <p>${escapeHTML(place.description || "")}</p>
             <a class="details-button" href="place.html?id=${encodeURIComponent(place.id)}">View Details</a>
         `;
-
-        placesList.appendChild(card);
+        container.appendChild(card);
     }
 }
 
-function applyPriceFilter(maxPriceValue) {
-    const cards = document.querySelectorAll("#places-list .place-card");
-    const limit = maxPriceValue === "all" ? Infinity : Number(maxPriceValue);
-
-    for (const card of cards) {
-        const cardPrice = Number(card.dataset.price);
-        const visible = Number.isNaN(limit) || cardPrice <= limit;
-        card.style.display = visible ? "" : "none";
-    }
+function filterByPrice(value) {
+    const max = value === "all" ? Infinity : Number(value);
+    document.querySelectorAll("#places-list .place-card").forEach((card) => {
+        const price = Number(card.dataset.price);
+        card.style.display = price <= max ? "" : "none";
+    });
 }
 
 async function fetchPlaceDetails(token, placeId) {
-    const headers = {};
-    if (token) {
-        headers.Authorization = `Bearer ${token}`;
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const res = await fetch(`${API_BASE_URL}/places/${encodeURIComponent(placeId)}`, { headers });
+    if (!res.ok) {
+        throw new Error(`Place not found (${res.status})`);
     }
-
-    const response = await fetch(`${API_BASE_URL}/places/${encodeURIComponent(placeId)}`, {
-        method: "GET",
-        headers,
-    });
-
-    if (!response.ok) {
-        throw new Error(`Failed to fetch place details (${response.status})`);
-    }
-
-    return response.json();
+    return res.json();
 }
 
-async function fetchPlaceReviews(token, placeId) {
-    const headers = {};
-    if (token) {
-        headers.Authorization = `Bearer ${token}`;
-    }
-
-    const response = await fetch(`${API_BASE_URL}/places/${encodeURIComponent(placeId)}/reviews`, {
-        method: "GET",
-        headers,
-    });
-
-    if (!response.ok) {
-        return [];
-    }
-
-    const data = await response.json();
-    return Array.isArray(data) ? data : (data.reviews || []);
-}
-
-function displayReviews(reviews) {
-    const reviewsList = document.getElementById("reviews-list");
-    if (!reviewsList) {
-        return;
-    }
-
-    reviewsList.innerHTML = "";
+function renderReviews(reviews) {
+    const list = document.getElementById("reviews-list");
+    if (!list) return;
+    list.innerHTML = "";
     if (!reviews.length) {
-        reviewsList.innerHTML = "<p>No reviews yet.</p>";
+        list.innerHTML = "<p>No reviews yet.</p>";
         return;
     }
-
-    for (const review of reviews) {
+    for (const r of reviews) {
         const card = document.createElement("article");
         card.className = "review-card";
-
-        const author = review.user
-            ? `${review.user.first_name || ""} ${review.user.last_name || ""}`.trim()
-            : (review.user_name || review.user_id || "Anonymous");
-        const rating = escapeHTML(review.rating ?? "");
-        const comment = escapeHTML(review.text || review.comment || "");
-
+        const author = r.user
+            ? `${r.user.first_name || ""} ${r.user.last_name || ""}`.trim()
+            : (r.user_id || "Guest");
         card.innerHTML = `
-            <p><strong>${escapeHTML(author)}</strong> — Rating: ${rating}/5</p>
-            <p>${comment}</p>
+            <p><strong>${escapeHTML(author)}</strong> — ${escapeHTML(r.rating)}/5</p>
+            <p>${escapeHTML(r.text)}</p>
         `;
-
-        reviewsList.appendChild(card);
+        list.appendChild(card);
     }
 }
 
-function displayPlaceDetails(place) {
-    const detailsSection = document.getElementById("place-details");
-    if (!detailsSection) {
-        return;
-    }
-
-    const title = escapeHTML(place.title || place.name || "Place Details");
-    const description = escapeHTML(place.description || "No description provided.");
-    const price = Number(place.price ?? place.price_by_night ?? 0).toFixed(2);
-    const hostName = place.owner
+function renderPlaceDetails(place) {
+    const section = document.getElementById("place-details");
+    if (!section) return;
+    const host = place.owner
         ? `${place.owner.first_name || ""} ${place.owner.last_name || ""}`.trim()
-        : (place.owner_id || "Unknown");
-    const coords = place.latitude !== undefined && place.longitude !== undefined
-        ? `${escapeHTML(place.latitude)}, ${escapeHTML(place.longitude)}`
-        : "N/A";
-
-    const amenities = Array.isArray(place.amenities) ? place.amenities : [];
-    const amenityItems = amenities.length
-        ? amenities.map((item) => `<li>${escapeHTML(typeof item === "string" ? item : (item.name || item.id))}</li>`).join("")
-        : "<li>None listed</li>";
-
-    detailsSection.innerHTML = `
-        <h1 id="place-title">${title}</h1>
+        : place.owner_id;
+    const amenities = (place.amenities || [])
+        .map((a) => `<li>${escapeHTML(a.name || a.id)}</li>`)
+        .join("");
+    section.innerHTML = `
+        <h1 id="place-title">${escapeHTML(place.title)}</h1>
         <div id="place-info" class="place-info">
-            <p><strong>Host:</strong> ${escapeHTML(hostName)}</p>
-            <p><strong>Price per night:</strong> $${escapeHTML(price)}</p>
-            <p><strong>Coordinates:</strong> ${coords}</p>
-            <p><strong>Description:</strong> ${description}</p>
+            <p><strong>Host:</strong> ${escapeHTML(host)}</p>
+            <p><strong>Price:</strong> $${Number(place.price ?? 0).toFixed(2)} / night</p>
+            <p><strong>Description:</strong> ${escapeHTML(place.description || "")}</p>
             <div>
                 <strong>Amenities:</strong>
-                <ul>${amenityItems}</ul>
+                <ul>${amenities || "<li>None listed</li>"}</ul>
             </div>
         </div>
     `;
-
-    if (Array.isArray(place.reviews)) {
-        displayReviews(place.reviews);
-    }
+    renderReviews(place.reviews || []);
 }
 
-async function submitReview(token, placeId, text, rating) {
-    const response = await fetch(`${API_BASE_URL}/reviews/`, {
+async function postReview(token, placeId, text, rating) {
+    const res = await fetch(`${API_BASE_URL}/reviews/`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -266,175 +165,92 @@ async function submitReview(token, placeId, text, rating) {
             rating: Number(rating),
         }),
     });
-
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-        const message = payload.message || payload.error || response.statusText || "Failed to submit review";
-        throw new Error(message);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data.error || data.message || res.statusText);
     }
-
-    return payload;
+    return data;
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
-    const requiredAuth = isAddReviewPage();
-    const token = checkAuthentication(requiredAuth);
-    if (requiredAuth && !token) {
+    const onAddReviewPage = window.location.pathname.endsWith("add_review.html");
+    const token = syncNavAndAuth();
+    if (onAddReviewPage && !token) {
+        window.location.href = "index.html";
         return;
     }
-
     const loginForm = document.getElementById("login-form");
     if (loginForm) {
         const errorEl = document.getElementById("login-error");
-        const submitBtn = loginForm.querySelector('button[type="submit"]');
-
-        loginForm.addEventListener("submit", async (event) => {
-            event.preventDefault();
-            if (errorEl) {
-                errorEl.textContent = "";
-            }
-
-            const email = document.getElementById("email").value.trim();
-            const password = document.getElementById("password").value;
-
-            if (submitBtn) {
-                submitBtn.disabled = true;
-            }
-
+        loginForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            errorEl.textContent = "";
             try {
-                await loginUser(email, password);
+                await login(
+                    document.getElementById("email").value.trim(),
+                    document.getElementById("password").value
+                );
                 window.location.href = "index.html";
             } catch (err) {
-                if (errorEl) {
-                    errorEl.textContent = `Login failed: ${err.message}`;
-                }
-            } finally {
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                }
+                errorEl.textContent = `Login failed: ${err.message}`;
             }
         });
     }
-
     const placesList = document.getElementById("places-list");
     if (placesList) {
-        const priceFilter = document.getElementById("price-filter");
-        if (priceFilter) {
-            priceFilter.addEventListener("change", (event) => {
-                applyPriceFilter(event.target.value);
-            });
+        const filter = document.getElementById("price-filter");
+        if (filter) {
+            filter.addEventListener("change", (e) => filterByPrice(e.target.value));
         }
-
         try {
             const places = await fetchPlaces(token);
-            displayPlaces(places);
-            if (priceFilter) {
-                applyPriceFilter(priceFilter.value);
-            }
+            renderPlaces(places);
         } catch (err) {
             placesList.innerHTML = `<p role="alert">${escapeHTML(err.message)}</p>`;
         }
     }
-
     const placeDetails = document.getElementById("place-details");
     if (placeDetails) {
-        const placeId = getPlaceIdFromURL();
+        const placeId = getPlaceId();
         if (!placeId) {
-            placeDetails.innerHTML = '<p role="alert">Missing place ID in URL.</p>';
+            placeDetails.innerHTML = '<p role="alert">Missing place ID.</p>';
             return;
         }
-
         try {
-            const place = await fetchPlaceDetails(token, placeId);
-            displayPlaceDetails(place);
-            if (!Array.isArray(place.reviews)) {
-                const reviews = await fetchPlaceReviews(token, placeId);
-                displayReviews(reviews);
-            }
+            renderPlaceDetails(await fetchPlaceDetails(token, placeId));
         } catch (err) {
             placeDetails.innerHTML = `<p role="alert">${escapeHTML(err.message)}</p>`;
         }
-
-        const inlineReviewForm = document.getElementById("review-form");
-        if (inlineReviewForm) {
-            const statusEl = document.getElementById("review-status");
-            inlineReviewForm.addEventListener("submit", async (event) => {
-                event.preventDefault();
-                const currentToken = getCookie("access_token");
-                if (!currentToken) {
-                    window.location.href = "index.html";
-                    return;
-                }
-
-                const rating = document.getElementById("rating").value;
-                const text = document.getElementById("review-text").value.trim();
-
-                try {
-                    await submitReview(currentToken, placeId, text, rating);
-                    if (statusEl) {
-                        statusEl.textContent = "Review submitted successfully.";
-                    }
-                    inlineReviewForm.reset();
-                    const updatedPlace = await fetchPlaceDetails(currentToken, placeId);
-                    displayPlaceDetails(updatedPlace);
-                    if (!Array.isArray(updatedPlace.reviews)) {
-                        const reviews = await fetchPlaceReviews(currentToken, placeId);
-                        displayReviews(reviews);
-                    }
-                } catch (err) {
-                    if (statusEl) {
-                        statusEl.textContent = `Failed to submit review: ${err.message}`;
-                    }
-                }
-            });
-        }
-        return;
     }
-
-    const standaloneReviewForm = document.getElementById("review-form");
-    if (standaloneReviewForm) {
-        const placeId = getPlaceIdFromURL();
+    const reviewForm = document.getElementById("review-form");
+    if (reviewForm) {
+        const placeId = getPlaceId();
         const statusEl = document.getElementById("review-status");
-        const submitBtn = standaloneReviewForm.querySelector('button[type="submit"]');
-
-        if (!placeId) {
-            if (statusEl) {
-                statusEl.textContent = "Missing place ID in URL.";
-            }
-            if (submitBtn) {
-                submitBtn.disabled = true;
-            }
-            return;
-        }
-
-        standaloneReviewForm.addEventListener("submit", async (event) => {
-            event.preventDefault();
-            const currentToken = checkAuthentication(true);
+        reviewForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const currentToken = getCookie("access_token");
             if (!currentToken) {
+                window.location.href = "index.html";
                 return;
             }
-
-            const rating = document.getElementById("rating").value;
-            const text = document.getElementById("review-text").value.trim();
-
-            if (submitBtn) {
-                submitBtn.disabled = true;
+            if (!placeId) {
+                statusEl.textContent = "Missing place ID.";
+                return;
             }
-
             try {
-                await submitReview(currentToken, placeId, text, rating);
-                standaloneReviewForm.reset();
-                if (statusEl) {
-                    statusEl.textContent = "Review submitted successfully.";
+                await postReview(
+                    currentToken,
+                    placeId,
+                    document.getElementById("review-text").value.trim(),
+                    document.getElementById("rating").value
+                );
+                reviewForm.reset();
+                statusEl.textContent = "Review submitted.";
+                if (placeDetails) {
+                    renderPlaceDetails(await fetchPlaceDetails(currentToken, placeId));
                 }
             } catch (err) {
-                if (statusEl) {
-                    statusEl.textContent = `Failed to submit review: ${err.message}`;
-                }
-            } finally {
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                }
+                statusEl.textContent = `Error: ${err.message}`;
             }
         });
     }

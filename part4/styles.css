@@ -5,9 +5,9 @@
 }
 
 body {
-    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f7f7f7;
-    color: #222222;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background-color: #f4f5f7;
+    color: #1f2328;
     line-height: 1.5;
     min-height: 100vh;
     display: flex;
@@ -16,16 +16,15 @@ body {
 
 header {
     background-color: #ffffff;
-    border-bottom: 1px solid #dddddd;
-    padding: 12px 24px;
+    border-bottom: 1px solid #d0d7de;
+    padding: 12px 28px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
 }
 
 .logo {
-    height: 40px;
+    height: 38px;
     width: auto;
     display: block;
 }
@@ -33,11 +32,11 @@ header {
 nav {
     display: flex;
     align-items: center;
-    gap: 18px;
+    gap: 20px;
 }
 
 nav a {
-    color: #222222;
+    color: #1f2328;
     text-decoration: none;
     font-weight: 500;
 }
@@ -47,47 +46,56 @@ nav a:hover {
 }
 
 .login-button {
-    display: inline-block;
     padding: 8px 16px;
-    border-radius: 8px;
-    background-color: #d9385a;
+    border-radius: 6px;
+    background-color: #1f6feb;
     color: #ffffff;
-    text-decoration: none;
     font-weight: 600;
+    text-decoration: none;
 }
 
 .login-button:hover {
-    background-color: #b82b49;
+    background-color: #1a56c4;
+    text-decoration: none;
 }
 
 main {
     flex: 1;
     max-width: 1080px;
     width: 100%;
-    margin: 24px auto;
+    margin: 28px auto;
     padding: 0 20px;
 }
 
 .filter-bar {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 20px;
+    gap: 10px;
+    margin: 16px 0 20px;
 }
 
 .places-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 8px;
 }
 
 .place-card,
 .review-card {
     margin: 20px;
     padding: 10px;
-    border: 1px solid #dddddd;
+    border: 1px solid #ddd;
     border-radius: 10px;
     background-color: #ffffff;
+}
+
+.place-card h2 {
+    font-size: 1.15rem;
+    margin-bottom: 6px;
+}
+
+.price {
+    color: #1f6feb;
+    margin-bottom: 6px;
 }
 
 .details-button,
@@ -96,33 +104,32 @@ main {
     display: inline-block;
     margin-top: 10px;
     padding: 8px 14px;
-    border-radius: 8px;
     border: none;
-    background-color: #222222;
+    border-radius: 6px;
+    background-color: #1f2328;
     color: #ffffff;
     text-decoration: none;
-    font-size: 0.95rem;
+    font-size: 0.92rem;
     cursor: pointer;
 }
 
-.place-details {
+.details-button:hover,
+.form button:hover,
+.add-review a:hover {
+    background-color: #363c44;
+}
+
+.place-details,
+.add-review {
     background-color: #ffffff;
-    border: 1px solid #dddddd;
+    border: 1px solid #ddd;
     border-radius: 10px;
     padding: 20px;
-    margin-bottom: 24px;
+    margin-bottom: 20px;
 }
 
 .place-info {
     margin-top: 12px;
-}
-
-.add-review {
-    background-color: #ffffff;
-    border: 1px solid #dddddd;
-    border-radius: 10px;
-    padding: 20px;
-    margin-top: 20px;
 }
 
 .form {
@@ -140,17 +147,17 @@ main {
 .form select,
 .form textarea {
     width: 100%;
-    padding: 10px;
-    border: 1px solid #cccccc;
+    padding: 9px 10px;
+    border: 1px solid #c5ccd3;
     border-radius: 6px;
     font-family: inherit;
 }
 
 footer {
     background-color: #ffffff;
-    border-top: 1px solid #dddddd;
+    border-top: 1px solid #d0d7de;
     text-align: center;
-    padding: 16px 24px;
-    color: #555555;
-    font-size: 0.9rem;
+    padding: 14px 24px;
+    color: #57606a;
+    font-size: 0.88rem;
 }

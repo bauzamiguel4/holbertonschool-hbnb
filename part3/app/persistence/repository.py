@@ -74,7 +74,7 @@ class SQLAlchemyRepository(Repository):
 
     def get(self, obj_id):
         session = self._session()
-        return session.query(self.model).get(obj_id)
+        return session.get(self.model, obj_id)
 
     def get_all(self):
         session = self._session()
