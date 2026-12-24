@@ -1,3 +1,4 @@
+from importlib import import_module
 from flask import Flask
 from flask_restx import Api
 from app.extensions import bcrypt, db, jwt
@@ -37,7 +38,7 @@ def create_app(config_class="config.DevelopmentConfig"):
     api.add_namespace(reviews_ns, path="/api/v1/reviews")
 
     with app.app_context():
-        import app.models
+        import_module("app.models")
         db.create_all()
 
     return app
