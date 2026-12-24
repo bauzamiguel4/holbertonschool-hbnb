@@ -1,12 +1,7 @@
 from flask_restx import Namespace, Resource, fields
-from app.api.v1.amenities import facade as amenities_facade
-from app.api.v1.users import facade as users_facade
-from app.services.facade import HBnBFacade
+from app.services.facade import shared_facade as facade
 
 api = Namespace("places", description="Place operations")
-facade = HBnBFacade()
-facade.user_repo = users_facade.user_repo
-facade.amenity_repo = amenities_facade.amenity_repo
 
 amenity_summary_model = api.model(
     "PlaceAmenity",

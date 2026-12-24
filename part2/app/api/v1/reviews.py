@@ -1,12 +1,7 @@
 from flask_restx import Namespace, Resource, fields
-from app.api.v1.places import facade as places_facade
-from app.services.facade import HBnBFacade
+from app.services.facade import shared_facade as facade
 
 api = Namespace("reviews", description="Review operations")
-facade = HBnBFacade()
-facade.user_repo = places_facade.user_repo
-facade.place_repo = places_facade.place_repo
-facade.amenity_repo = places_facade.amenity_repo
 
 review_create_model = api.model(
     "ReviewCreate",

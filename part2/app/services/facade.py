@@ -197,3 +197,6 @@ class HBnBFacade:
             place.remove_review(review)
         self.review_repo.delete(review_id)
         return True
+
+
+shared_facade = HBnBFacade()

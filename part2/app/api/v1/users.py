@@ -1,8 +1,7 @@
 from flask_restx import Namespace, Resource, fields
-from app.services.facade import HBnBFacade
+from app.services.facade import shared_facade as facade
 
 api = Namespace("users", description="User operations")
-facade = HBnBFacade()
 
 user_create_model = api.model(
     "UserCreate",
